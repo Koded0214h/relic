@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/Koded0214h/relic/backend/internal/api/archive"
+	authapi "github.com/Koded0214h/relic/backend/internal/api/auth"
 	"github.com/Koded0214h/relic/backend/internal/api/files"
+	"github.com/Koded0214h/relic/backend/internal/api/shoots"
 	"github.com/Koded0214h/relic/backend/internal/codec"
 	"github.com/Koded0214h/relic/backend/internal/codec/generic"
 	"github.com/Koded0214h/relic/backend/internal/codec/jpg"
@@ -22,8 +24,6 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/job"
 	"github.com/Koded0214h/relic/backend/internal/server"
 	"github.com/Koded0214h/relic/backend/internal/store"
-	authapi "github.com/Koded0214h/relic/backend/internal/api/auth"
-	"github.com/Koded0214h/relic/backend/internal/api/shoots"
 )
 
 func main() {
@@ -54,7 +54,7 @@ func run() error {
 	reg := codec.NewRegistry(generic.New(), jpg.New(), raw.New())
 	runner := job.NewRunner(objStore, reg)
 
-	archive.Init(runner, database)
+	archive.Init(runner, database, objStore)
 	files.Init(database, objStore, reg)
 	authapi.Init(database, !cfg.Dev())
 	shoots.Init(database, cfg.DataDir)

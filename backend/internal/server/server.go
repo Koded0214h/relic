@@ -13,6 +13,7 @@ import (
 	authapi "github.com/Koded0214h/relic/backend/internal/api/auth"
 	"github.com/Koded0214h/relic/backend/internal/api/files"
 	"github.com/Koded0214h/relic/backend/internal/api/shoots"
+	"github.com/Koded0214h/relic/backend/internal/auth"
 	"github.com/Koded0214h/relic/backend/internal/config"
 	"github.com/Koded0214h/relic/backend/internal/httpx"
 )

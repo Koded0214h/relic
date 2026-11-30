@@ -59,14 +59,36 @@ Overall savings depend on how many duplicates you have, so Relic reports **compr
 
 ---
 
-## Getting started (self‑hosted)
+## Repository layout
 
-1. Clone the repository.
-2. Build the backend (Go) and frontend (React/TypeScript).
-3. Run the server – it serves the web UI and exposes an API.
-4. Open your browser, upload your first shoot, and watch the space savings appear.
+| Path | What it is |
+|------|------------|
+| [`backend/`](backend) | Go API and compression engine (pure-Go SQLite, no external services) |
+| [`frontend/`](frontend) | React + TypeScript web UI (Vite) |
+| [`mobile/`](mobile) | React Native (Expo) companion app |
+| [`docs/`](docs) | Setup guide and project docs |
 
-Detailed setup instructions are in the repo’s `docs/` folder.
+## Getting started (self-hosted)
+
+You need [Go](https://go.dev/doc/install) 1.26+ and [Node.js](https://nodejs.org/) 20+.
+
+```bash
+git clone https://github.com/Koded0214h/relic.git
+cd relic
+
+# 1. Backend (http://localhost:8000)
+cd backend
+make run
+
+# 2. Frontend (in a second terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+Open the URL Vite prints, upload your first shoot, and watch the space savings appear.
+For the mobile app, see [`mobile/README.md`](mobile/README.md). Full details are in
+[`docs/getting-started.md`](docs/getting-started.md).
 
 ---
 
@@ -93,7 +115,7 @@ It’s an archival storage engine—with a photographer‑friendly web interface
 
 A first run of the benchmark suite against a real library (2,120 files, 1.67 GB — mostly PNG, some JPEG/HEIC), comparing Relic's format‑aware pipeline to general‑purpose compressors:
 
-![Relic Benchmark v2 – comparison against ZIP, xz, zstd, gzip, bzip2 and lz4](img/relic.png)
+![Relic Benchmark v2 – comparison against ZIP, xz, zstd, gzip, bzip2 and lz4](docs/benchmark.png)
 
 Relic produces the smallest archive (3.81% saved) while using the least CPU of any option that comes close on ratio, and verifies every file on the way in. Numbers will keep moving as the suite matures.
 
@@ -108,3 +130,11 @@ We don’t make claims until they’ve been measured. Every number in this docum
 ---
 
 Built for [Hack Club Third Space](https://thirdspace.hackclub.com/).
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and please report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -17,17 +18,20 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/httpx"
 	"github.com/Koded0214h/relic/backend/internal/job"
 	"github.com/Koded0214h/relic/backend/internal/shoot"
+	"github.com/Koded0214h/relic/backend/internal/store"
 )
 
 var (
-	runner *job.Runner
-	sqlDB  *sql.DB
+	runner   *job.Runner
+	sqlDB    *sql.DB
+	objStore *store.Store
 )
 
 // Init wires the shared dependencies. Called once from main before Mount.
-func Init(rn *job.Runner, database *sql.DB) {
+func Init(rn *job.Runner, database *sql.DB, s *store.Store) {
 	runner = rn
 	sqlDB = database
+	objStore = s
 }
 
 func Mount(r chi.Router) {
@@ -130,12 +134,11 @@ func streamJob(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-
 type verifyResult struct {
-	FileID      string `json:"file_id"`
-	Path        string `json:"path"`
-	OK          bool   `json:"ok"`
-	Error       string `json:"error,omitempty"`
+	FileID string `json:"file_id"`
+	Path   string `json:"path"`
+	OK     bool   `json:"ok"`
+	Error  string `json:"error,omitempty"`
 }
 
 func verifyShoot(w http.ResponseWriter, r *http.Request) {
@@ -144,21 +147,21 @@ func verifyShoot(w http.ResponseWriter, r *http.Request) {
 
 	if _, err := shoot.Get(sqlDB, shootID, userID); err != nil {
 		httpx.Error(w, http.StatusNotFound, "not_found", "shoot not found")
-		return 
+		return
 	}
 
 	files, err := db.ListArchiveFiles(sqlDB, shootID)
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "server_error", "could not load shoot")
-		return 
+		return
 	}
 
-	results := makr([]verifyResult, 0, len(files))
+	results := make([]verifyResult, 0, len(files))
 	corrupted := 0
 
 	for _, af := range files {
-		res := verifyResult{FileID: ad.ID, Path: af.Path}
-		obj, err := objStore.get(af.Hash)
+		res := verifyResult{FileID: af.ID, Path: af.Path}
+		obj, err := objStore.Get(af.Hash)
 		if err != nil {
 			res.Error = "object missing from store"
 			results = append(results, res)
@@ -174,11 +177,11 @@ func verifyShoot(w http.ResponseWriter, r *http.Request) {
 			results = append(results, res)
 			corrupted++
 			continue
-		}	
+		}
 
 		if hex.EncodeToString(h.Sum(nil)) != af.Hash {
 			res.Error = "hash mismatch -- object corrupted"
-			corrupted+=
+			corrupted++
 		} else {
 			res.OK = true
 		}
@@ -186,9 +189,9 @@ func verifyShoot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.JSON(w, http.StatusOK, map[string]any{
-		"files_checked": 	len(files),
-		"corrupted":		corrupted,
-		"healthy":			corrupted = 0,
-		"results": 			results,
+		"files_checked": len(files),
+		"corrupted":     corrupted,
+		"healthy":       corrupted == 0,
+		"results":       results,
 	})
 }
